@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHA-256 Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .container {
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            margin-bottom: 10px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .result {
+            background-color: #f1f1f1;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            word-break: break-all;
+            margin-top: 20px;
+        }
+        .row {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .comparison {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        .comparison div {
+            width: 48%;
+        }
+        h3 {
+            color: #2c3e50;
+        }
+        .info {
+            background-color: #d5f5e3;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        .avalanche {
+            margin-top: 30px;
+            background-color: #e8f4f8;
+            padding: 15px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>SHA-256 Demo</h1>
+    
+    <div class="container">
+        <div class="info">
+            <p>Công cụ này minh họa cách thuật toán SHA-256 hoạt động. Hãy nhập văn bản vào ô bên dưới và nhấn "Tạo Hash" để xem kết quả.</p>
+        </div>
+        
+        <div class="row">
+            <label for="inputText">Nhập văn bản:</label>
+            <textarea id="inputText" placeholder="Nhập văn bản cần tạo hash...">Đây là một ví dụ về SHA-256</textarea>
+        </div>
+        
+        <button id="generateHash">Tạo Hash</button>
+        
+        <div class="result">
+            <div>
+                <strong>SHA-256 Hash:</strong>
+                <div id="hashResult">Kết quả sẽ hiển thị ở đây</div>
+            </div>
+        </div>
+        
+        <div class="comparison">
+            <div>
+                <h3>Triển khai của chúng ta</h3>
+                <div id="ourImplementation" class="result"></div>
+            </div>
+            <div>
+                <h3>Web Crypto API</h3>
+                <div id="webCryptoResult" class="result"></div>
+            </div>
+        </div>
+        
+        <div class="avalanche">
+            <h3>Minh họa hiệu ứng tuyết lở (Avalanche Effect)</h3>
+            <p>Hiệu ứng tuyết lở là một đặc tính quan trọng của các hàm băm mật mã: khi thay đổi một bit đầu vào, khoảng 50% bit đầu ra sẽ thay đổi.</p>
+            
+            <div class="row">
+                <label for="text1">Văn bản 1:</label>
+                <textarea id="text1">Đây là một ví dụ về SHA-256</textarea>
+            </div>
+            
+            <div class="row">
+                <label for="text2">Văn bản 2:</label>
+                <textarea id="text2">Đây là một ví dụ vế SHA-256</textarea>
+            </div>
+            
+            <button id="compareTexts">So sánh</button>
+            
+            <div class="result" id="comparisonResult"></div>
+        </div>
+    </div>
+    
+    <script src="sha256.js"></script>
+    <script>
+        // Hàm tạo hash với Web Crypto API
+        async function cryptoSha256(message) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Đếm số bit khác nhau giữa hai chuỗi hex
+        function countDifferentBits(hash1, hash2) {
+            let diffBits = 0;
+            for (let i = 0; i < hash1.length; i++) {
+                const nibble1 = parseInt(hash1[i], 16);
+                const nibble2 = parseInt(hash2[i], 16);
+                
+                // So sánh từng bit trong nibble
+                let diff = nibble1 ^ nibble2; // XOR sẽ cho 1 ở các bit khác nhau
+                while (diff) {
+                    diffBits += diff & 1; // Đếm các bit là 1
+                    diff >>= 1;
+                }
+            }
+            return diffBits;
+        }
+
+        // Xử lý sự kiện khi nhấn nút "Tạo Hash"
+        document.getElementById('generateHash').addEventListener('click', async () => {
+            const inputText = document.getElementById('inputText').value;
+            
+            // Hash với triển khai của chúng ta
+            const ourHash = sha256(inputText);
+            document.getElementById('ourImplementation').textContent = ourHash;
+            
+            // Hash với Web Crypto API
+            try {
+                const cryptoHash = await cryptoSha256(inputText);
+                document.getElementById('webCryptoResult').textContent = cryptoHash;
+                
+                // Hiển thị kết quả chính
+                document.getElementById('hashResult').textContent = cryptoHash;
+                
+                // Kiểm tra kết quả
+                if (ourHash === cryptoHash) {
+                    document.getElementById('hashResult').innerHTML += "<br><span style='color:green'>(Hai triển khai khớp nhau)</span>";
+                } else {
+                    document.getElementById('hashResult').innerHTML += "<br><span style='color:red'>(Hai triển khai không khớp nhau)</span>";
+                }
+            } catch (error) {
+                document.getElementById('webCryptoResult').textContent = "Web Crypto API không khả dụng";
+                document.getElementById('hashResult').textContent = ourHash;
+            }
+        });
+        
+        // Xử lý sự kiện khi nhấn nút "So sánh"
+        document.getElementById('compareTexts').addEventListener('click', async () => {
+            const text1 = document.getElementById('text1').value;
+            const text2 = document.getElementById('text2').value;
+            
+            // Tính hash với Web Crypto API (chính xác hơn)
+            try {
+                const hash1 = await cryptoSha256(text1);
+                const hash2 = await cryptoSha256(text2);
+                
+                const diffBits = countDifferentBits(hash1, hash2);
+                const percentage = (diffBits / 256 * 100).toFixed(2);
+                
+                let result = `<strong>Văn bản 1:</strong> ${text1}<br>`;
+                result += `<strong>Hash 1:</strong> ${hash1}<br><br>`;
+                result += `<strong>Văn bản 2:</strong> ${text2}<br>`;
+                result += `<strong>Hash 2:</strong> ${hash2}<br><br>`;
+                result += `<strong>Số bit khác nhau:</strong> ${diffBits}/256 (${percentage}%)<br>`;
+                
+                if (percentage >= 45 && percentage <= 55) {
+                    result += `<br><span style="color:green">Hiệu ứng tuyết lở lý tưởng (gần 50%)!</span>`;
+                } else {
+                    result += `<br>Hiệu ứng tuyết lở mạnh mẽ, thay đổi nhỏ trong đầu vào tạo ra thay đổi lớn trong đầu ra.`;
+                }
+                
+                document.getElementById('comparisonResult').innerHTML = result;
+            } catch (error) {
+                document.getElementById('comparisonResult').textContent = "Không thể tính toán hash: " + error.message;
+            }
+        });
+
+        // Kích hoạt nút "Tạo Hash" khi trang được tải
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('generateHash').click();
+        });
+    </script>
+</body>
+</html>
